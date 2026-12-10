@@ -6,8 +6,8 @@ AI-powered recipe discovery, kitchen management and meal-planning platform.
 React + Vite + TypeScript | Express + Node.js | MongoDB + Mongoose | Gemini API
 
 ## Local setup
-1. Install Node.js 20+.
-2. Copy server/.env.example to server/.env and configure MongoDB, JWT and Gemini values.
+1. Install Node.js 20+ and MongoDB Community Server, and start the local MongoDB service.
+2. Copy server/.env.example to server/.env and configure JWT and Gemini values. MongoDB defaults to `mongodb://127.0.0.1:27017/cookit`; set `MONGODB_URI` in `server/.env` only if you need a different local address or database.
 3. Run npm install from the repository root.
 4. Run npm run dev.
 
