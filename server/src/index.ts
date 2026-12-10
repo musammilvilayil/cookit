@@ -45,4 +45,9 @@ app.get("/api/v1/nutrition/summary",auth,wrap(async(q,s)=>{const from=new Date()
 app.get("/api/v1/admin/overview",auth,admin,wrap(async(_q,s)=>{const [users,recipes,pantry,plans]=await Promise.all([User.countDocuments(),Recipe.countDocuments(),PantryItem.countDocuments(),MealPlan.countDocuments()]);s.json({users,recipes,pantryItems:pantry,mealPlans:plans})}));
 app.patch("/api/v1/admin/recipes/:id/publish",auth,admin,wrap(async(q,s)=>{const d=z.object({isPublished:z.boolean()}).parse(q.body);const r=await Recipe.findByIdAndUpdate(q.params.id,d,{new:true});if(!r)return s.status(404).json({message:"Recipe not found."});s.json({recipe:r})}));
 app.use((err:unknown,_q:Request,s:Response,_n:NextFunction)=>{if(err instanceof z.ZodError)return s.status(400).json({message:"Invalid input.",issues:err.issues});console.error(err);s.status((err as any)?.status||500).json({message:err instanceof Error?err.message:"Unexpected server error."})});
-const port=Number(process.env.PORT)||5000;if(!process.env.JWT_SECRET)console.warn("Configure a strong JWT_SECRET.");mongoose.connect(process.env.MONGODB_URI||"mongodb://127.0.0.1:27017/cookit").then(()=>app.listen(port,()=>console.log("Cookit API listening on "+port))).catch(e=>{console.error("MongoDB connection failed",e);process.exit(1)});
+let dbConnection:Promise<typeof mongoose>|null=null;
+async function connectDatabase(){if(mongoose.connection.readyState===1)return mongoose;if(!dbConnection){const uri=process.env.MONGODB_URI||(process.env.VERCEL?"":"mongodb://127.0.0.1:27017/cookit");if(!uri)throw new Error("MONGODB_URI is required.");dbConnection=mongoose.connect(uri).catch(error=>{dbConnection=null;throw error;});}return dbConnection;}
+app.use(async(_q,_s,next)=>{try{await connectDatabase();next()}catch(error){next(error)}});
+if(!process.env.JWT_SECRET)console.warn("Configure a strong JWT_SECRET.");
+export default app;
+if(!process.env.VERCEL){const port=Number(process.env.PORT)||5000;connectDatabase().then(()=>app.listen(port,()=>console.log("Cookit API listening on "+port))).catch(e=>{console.error("MongoDB connection failed",e);process.exit(1)});}
